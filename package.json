@@ -22,11 +22,10 @@
     "prepublishOnly": "echo 'Cannot publish the development files. Publish the built files instead.' && exit 1"
   },
   "dependencies": {
-    "@vscode/sqlite3": "^5.1.14-vscode",
     "bignumber.js": "^7.2.1",
     "immutable": "^4.0.0-rc.9",
     "js-joda": "^1.9.2",
-    "knex": "^1.0.0"
+    "knex": "^2.0.0"
   },
   "devDependencies": {
     "@types/chance": "^1.0.1",
