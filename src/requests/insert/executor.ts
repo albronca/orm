@@ -1,5 +1,4 @@
-import { QueryBuilder, Transaction } from "knex";
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { DIALECTS_WITH_RETURNING } from "../../constants";
 import { Orm, Table, WrappedRaw } from "../../models";
@@ -15,7 +14,7 @@ export class InsertExecutor {
 
 	constructor(
 		protected plan: InsertPlan,
-		protected transaction?: Transaction
+		protected transaction?: Knex.Transaction
 	) {
 		this.orm = this.plan.orm;
 		this.schema = this.orm["🜀"].schema as Table;
@@ -56,7 +55,7 @@ export class InsertExecutor {
 		}
 	}
 
-	private async executeWithReturning(trx: Transaction): Promise<object[]> {
+	private async executeWithReturning(trx: Knex.Transaction): Promise<object[]> {
 		const qb = this.buildKnexQuery(trx);
 
 		const primaryFields = this.orm["🜀"].primaryFields,
@@ -76,7 +75,7 @@ export class InsertExecutor {
 		});
 	}
 
-	private async executeWithoutReturning(trx: Transaction): Promise<object[]> {
+	private async executeWithoutReturning(trx: Knex.Transaction): Promise<object[]> {
 		await this.buildKnexQuery(trx);
 
 		let insertStatsQb, ids;
@@ -85,14 +84,14 @@ export class InsertExecutor {
 				this.database.raw("LAST_INSERT_ROWID() AS lastId"),
 				this.database.raw(`${ this.plan.items.length } AS rowCount`)
 			]);
-		let { lastId, rowCount } = (await insertStatsQb)[0] as { lastId: number, rowCount: number };
-		ids = Array(rowCount).fill(undefined).map((_, i) => lastId - rowCount + i + 1);
+			const { lastId, rowCount } = (await insertStatsQb)[0] as { lastId: number, rowCount: number };
+			ids = Array(rowCount).fill(undefined).map((_, i) => lastId - rowCount + i + 1);
 		} else if (this.dialect === "mysql") {
 			insertStatsQb = trx.select([
 				this.database.raw("LAST_INSERT_ID() AS lastId"),
 				this.database.raw(`ROW_COUNT() AS rowCount`)
 			]);
-			let { lastId, rowCount } = (await insertStatsQb)[0] as { lastId: number, rowCount: number };
+			const { lastId, rowCount } = (await insertStatsQb)[0] as { lastId: number, rowCount: number };
 			ids = Array(rowCount).fill(undefined).map((_, i) => lastId + rowCount - i - 1);
 		} else {
 			throw new Error(`Insert for dialect ${ this.dialect } has not been implemented yet`);
@@ -109,7 +108,7 @@ export class InsertExecutor {
 		});
 	}
 
-	private buildKnexQuery(trx: Transaction): QueryBuilder {
+	private buildKnexQuery(trx: Knex.Transaction): Knex.QueryBuilder {
 		const items = this.plan.items;
 
 		const insertItems = items.map((item) => {

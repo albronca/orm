@@ -1,5 +1,5 @@
 import { List } from "immutable";
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { Column } from "../column";
 import { Datum } from "../datum";
