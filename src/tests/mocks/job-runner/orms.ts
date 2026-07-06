@@ -47,7 +47,7 @@ export const $jobsOrm: OrmRef<JobsOrm> = buildOrm($jobsSchema).defineRelation("j
 		}).asString(),
 		name: column(schema.name),
 		logs: join.many($jobLogsOrm).on((log, job) => log.jobId.$eq(job.id)).noAuth(),
-		logsByStatus: join.many($jobLogsOrm).on((log, job) => log.jobId.$eq(job.id)).noAuth().partitionTo((orm) => {
+		logsByStatus: join.many($jobLogsOrm).on((log, job) => log.jobId.$eq(job.id)).noAuth().partitionTo<string>((orm) => {
 			return {
 				pending: orm.status.$eq("PENDING"),
 				running: orm.status.$eq("RUNNING"),
@@ -111,7 +111,7 @@ export const $workersOrm: OrmRef<WorkersOrm> = buildOrm($workersSchema).defineRe
 		jobIds: join.many($jobsOrm)
 			.through($jobsWorkersOrm, (job, jobsWorkers) => jobsWorkers.jobId.$eq(job.id))
 			.on((_, jobsWorkers, worker) => jobsWorkers.workerId.$eq(worker.id))
-			.pluck((job) => job.id),
+			.pluck((job) => job.id).sort("asc"),
 		metrics: join.many($workerMetricsOrm).on((metrics, worker) => metrics.workerId.$eq(worker.id))
 	};
 }, (auth: AuthUser, worker) => {

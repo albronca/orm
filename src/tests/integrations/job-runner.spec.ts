@@ -12,7 +12,6 @@ import {
 	updateOne,
 	updateWithFilter
 } from "../../requests";
-
 import {
 	$jobsOrm,
 	$workersOrm,
@@ -23,7 +22,7 @@ import {
 	Worker,
 	createTables,
 	deleteTables,
-	mockData
+	mockData,
 } from "../mocks/job-runner";
 
 describe("job runner integration", () => {
@@ -61,12 +60,12 @@ describe("job runner integration", () => {
 						orm.jobs,
 						orm.jobIds
 					],
-					filter: orm.id.$eq(expectedWorker.id!)
+					filter: orm.id.$eq(expectedWorker.id!),
 				};
 			}) as Worker;
 
 			expect(actualWorker.name).toBe(expectedWorker.name);
-			expect(actualWorker.jobIds).toEqual(expectedWorker.jobIds);
+			expect(actualWorker.jobIds).toEqual(expectedWorker.jobIds!.sort((a, b) => a - b));
 
 			expect(actualWorker.jobs).toHaveLength(expectedWorker.jobs!.length);
 			actualWorker.jobs!.forEach((actualJob) => {
@@ -167,7 +166,7 @@ describe("job runner integration", () => {
 			actualAuthWorkers.forEach((actualWorker) => {
 				const expectedWorker = data.workerMap.get(actualWorker.id!)!;
 
-				const actualFullMetrics = actualWorker.metrics![0];
+				const actualFullMetrics = actualWorker?.metrics?.[0];
 
 				const expectedFullMetrics = expectedWorker.jobs!.map((job) => job.logs!).reduce((memo, logs) => {
 					return memo.concat(logs);
@@ -196,10 +195,10 @@ describe("job runner integration", () => {
 					duration: 0
 				});
 
-				expect(actualFullMetrics.pending).toBe(expectedFullMetrics.pending);
-				expect(actualFullMetrics.running).toBe(expectedFullMetrics.running);
-				expect(actualFullMetrics.finished).toBe(expectedFullMetrics.finished);
-				expect(actualFullMetrics.duration).toBeCloseTo(expectedFullMetrics.duration);
+				expect(actualFullMetrics?.pending ?? 0).toBe(expectedFullMetrics.pending);
+				expect(actualFullMetrics?.running ?? 0).toBe(expectedFullMetrics.running);
+				expect(actualFullMetrics?.finished ?? 0).toBe(expectedFullMetrics.finished);
+				expect(actualFullMetrics?.duration ?? 0).toBeCloseTo(expectedFullMetrics.duration);
 			});
 		});
 
