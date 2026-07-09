@@ -1,11 +1,10 @@
-import * as Knex from "knex";
-import { QueryBuilder } from "knex";
+import { Knex } from "knex";
 
 import { $Schema, SchemaMapping, SchemaProperties } from "./schema";
 
 export class SubqueryProperties extends SchemaProperties {
 	alias!: string;
-	subquery!: (db: Knex) => QueryBuilder;
+	subquery!: (db: Knex) => Knex.QueryBuilder;
 }
 export class $Subquery extends $Schema {
 	"🜃": SubqueryProperties;

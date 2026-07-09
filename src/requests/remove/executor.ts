@@ -1,5 +1,4 @@
-import { QueryBuilder, Transaction } from "knex";
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { AttachFilterMode } from "../../enums";
 import { Orm, Table } from "../../models";
@@ -14,7 +13,7 @@ export class RemoveExecutor {
 
 	constructor(
 		protected plan: RemovePlan,
-		protected transaction?: Transaction
+		protected transaction?: Knex.Transaction
 	) {
 		this.orm = this.plan.orm;
 		this.schema = this.orm["🜀"].schema as Table;
@@ -43,7 +42,7 @@ export class RemoveExecutor {
 		}
 	}
 
-	private executeRemove(trx: Transaction): QueryBuilder | number {
+	private executeRemove(trx: Knex.Transaction): Knex.QueryBuilder | number {
 		const filter = this.plan.filter;
 		if (filter === false) {
 			return 0;

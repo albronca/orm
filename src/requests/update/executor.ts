@@ -1,5 +1,4 @@
-import { Transaction } from "knex";
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { AttachFilterMode } from "../../enums";
 import { Orm, Table, WrappedRaw } from "../../models";
@@ -14,7 +13,7 @@ export class UpdateExecutor {
 
 	constructor(
 		protected plan: UpdatePlan,
-		protected transaction?: Transaction
+		protected transaction?: Knex.Transaction
 	) {
 		this.orm = this.plan.orm;
 		this.schema = this.orm["🜀"].schema as Table;
@@ -43,7 +42,7 @@ export class UpdateExecutor {
 		}
 	}
 
-	private async executeUpdate(trx: Transaction): Promise<number> {
+	private async executeUpdate(trx: Knex.Transaction): Promise<number> {
 		let total = 0;
 		await this.plan.changes.reduce(async (prev, change) => {
 			await prev;
@@ -52,7 +51,7 @@ export class UpdateExecutor {
 		return total;
 	}
 
-	private async executeUpdateChange(trx: Transaction, change: UpdateChange): Promise<number> {
+	private async executeUpdateChange(trx: Knex.Transaction, change: UpdateChange): Promise<number> {
 		if (change.filter === false) {
 			return 0;
 		}

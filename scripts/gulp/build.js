@@ -34,7 +34,7 @@ gulp.task("build:codegen", () => {
 });
 
 gulp.task("build:ts", () => {
-	const tsProject = ts.createProject("tsconfig.build.json");
+	const tsProject = ts.createProject("tsconfig.build.json", {});
 
 	const tsResult = gulp.src([
 			"./src/**/*.ts",

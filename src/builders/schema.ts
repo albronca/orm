@@ -1,6 +1,5 @@
 import { Set } from "immutable";
-import * as Knex from "knex";
-import { QueryBuilder } from "knex";
+import { Knex } from "knex";
 
 import { Column, Schema, SchemaMapping, SchemaRef, Subquery, Table } from "../models";
 
@@ -20,7 +19,7 @@ export class StartSchemaBuilder {
 		return new EndSchemaBuilder(schema);
 	}
 
-	defineSubquery<S extends SchemaMapping>(alias: string, subquery: (db: Knex) => QueryBuilder, definition: SchemaDefinition<S>): EndSchemaBuilder<S, Subquery<S>> {
+	defineSubquery<S extends SchemaMapping>(alias: string, subquery: (db: Knex) => Knex.QueryBuilder, definition: SchemaDefinition<S>): EndSchemaBuilder<S, Subquery<S>> {
 		const schema = new Subquery<S>();
 		schema["🜃"].alias = alias;
 		schema["🜃"].subquery = subquery;

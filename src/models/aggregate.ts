@@ -1,4 +1,4 @@
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { getDbDialect, wrapIdentifier } from "../utilities";
 
@@ -32,7 +32,7 @@ export const maxAggregate = new Aggregate((_, measureName) => {
 });
 
 export const sumAggregate = new Aggregate((_, measureName) => {
-	return `SUM(${ measureName })`;
+	return `COALESCE(SUM(${ measureName }), 0)`;
 });
 
 export const averageAggregate = new Aggregate((_, measureName) => {

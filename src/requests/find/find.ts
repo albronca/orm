@@ -1,4 +1,4 @@
-import { Transaction } from "knex";
+import { Knex } from "knex";
 
 import { FindAllRequestBuilder, FindAllWithCountRequestBuilder, FindCountRequestBuilder, FindOneRequestBuilder, FindRequestField, Orm, OrmRef } from "../../models";
 import { mergeResultSets, normalizeSortBy, unflatten } from "../../utilities";
@@ -11,7 +11,7 @@ const EMPTY_REQUEST_BUILDER = () => {
 	return {};
 };
 
-export async function findCount<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindCountRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Transaction): Promise<number> {
+export async function findCount<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindCountRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Knex.Transaction): Promise<number> {
 	const orm = await ormRef["🜅"],
 		planner = new FindCountPlanner(orm, builder(orm)),
 		plan = planner.getPlan(),
@@ -19,7 +19,7 @@ export async function findCount<O extends Orm, A = any>(ormRef: OrmRef<O>, build
 	return executor.execute() as Promise<number>;
 }
 
-export async function findAll<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindAllRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Transaction): Promise<object[]> {
+export async function findAll<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindAllRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Knex.Transaction): Promise<object[]> {
 	const orm = await ormRef["🜅"],
 		planner = new FindModelsPlanner(orm, builder(orm));
 
@@ -42,12 +42,12 @@ export async function findAll<O extends Orm, A = any>(ormRef: OrmRef<O>, builder
 	return unflatten(results!).map((row) => row[root]);
 }
 
-export async function findOne<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindOneRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Transaction): Promise<object | undefined> {
+export async function findOne<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindOneRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Knex.Transaction): Promise<object | undefined> {
 	const results = await findAll(ormRef, builder, trx);
 	return results[0];
 }
 
-export async function findAllWithCount<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindAllWithCountRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Transaction): Promise<{ count: number, rows: object[] }> {
+export async function findAllWithCount<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: FindAllWithCountRequestBuilder<O, A> = EMPTY_REQUEST_BUILDER, trx?: Knex.Transaction): Promise<{ count: number, rows: object[] }> {
 	const orm = await ormRef["🜅"],
 		request = builder(orm);
 

@@ -1,5 +1,5 @@
 import { List } from "immutable";
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { Aggregate } from "../aggregate";
 import { Column } from "../column";

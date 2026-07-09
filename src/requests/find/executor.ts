@@ -1,6 +1,5 @@
 import { List, Map, Set } from "immutable";
-import { QueryBuilder, Transaction } from "knex";
-import * as Knex from "knex";
+import { Knex } from "knex";
 
 import { AttachFilterMode, SortDirection } from "../../enums";
 import {
@@ -16,14 +15,14 @@ export abstract class FindExecutor<Plan extends FindPlan> {
 	protected orm: Orm;
 	protected database!: Knex;
 	protected dialect!: string;
-	protected knexQuery!: QueryBuilder;
+	protected knexQuery!: Knex.QueryBuilder;
 
 	private subqueryIndex: number = 0;
 
 	constructor(
 		protected plan: Plan,
 		protected baseRows?: object[],
-		protected transaction?: Transaction
+		protected transaction?: Knex.Transaction
 	) {
 		this.orm = plan.query.orm;
 	}
@@ -108,7 +107,7 @@ export abstract class FindExecutor<Plan extends FindPlan> {
 		return requiredJoinsFailed;
 	}
 
-	protected ormToTable(orm: Orm): QueryBuilder | string {
+	protected ormToTable(orm: Orm): Knex.QueryBuilder | string {
 		const schema = orm["🜀"].schema,
 			tableAs = orm["🜀"].tableAs;
 
@@ -122,7 +121,7 @@ export abstract class FindExecutor<Plan extends FindPlan> {
 		}
 	}
 
-	protected addJoin(qb: QueryBuilder, joinOrm: Orm, joinFilter: Filter | boolean): void {
+	protected addJoin(qb: Knex.QueryBuilder, joinOrm: Orm, joinFilter: Filter | boolean): void {
 		const joinOrmProps = joinOrm["🜀"],
 			joinedBy = joinOrmProps.joinedBy as JoinOneField,
 			joinFieldProps = joinedBy["🜁"],
@@ -140,14 +139,14 @@ export abstract class FindExecutor<Plan extends FindPlan> {
 		}
 	}
 
-	protected addJoinOn(qb: QueryBuilder, joinOn: JoinOn<Orm>): void {
+	protected addJoinOn(qb: Knex.QueryBuilder, joinOn: JoinOn<Orm>): void {
 		const table = this.ormToTable(joinOn.orm);
 		qb.leftJoin(table, (clause) => {
 			attachFilter(this.database, clause, joinOn.on, AttachFilterMode.ON);
 		});
 	}
 
-	protected addGroupBy(qb: QueryBuilder, groupBy: Set<ColumnField | DerivedField>): void {
+	protected addGroupBy(qb: Knex.QueryBuilder, groupBy: Set<ColumnField | DerivedField>): void {
 		groupBy.forEach((field) => {
 			if (field instanceof DerivedField) {
 				const fieldSql = field["🜁"].getFieldSql(this.database);
@@ -178,7 +177,7 @@ export class FindCountExecutor extends FindExecutor<FindCountPlan> {
 		return this.executeQuery(this.knexQuery);
 	}
 
-	private async executeQuery(qb: QueryBuilder): Promise<number> {
+	private async executeQuery(qb: Knex.QueryBuilder): Promise<number> {
 		const res = await qb as Array<{ count: number }>;
 		return res.length > 0 ? Number(res[0].count) : 0;
 	}
@@ -245,7 +244,7 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		return this.executeQuery(this.knexQuery);
 	}
 
-	private async executeQuery(qb: QueryBuilder): Promise<object[]> {
+	private async executeQuery(qb: Knex.QueryBuilder): Promise<object[]> {
 		const rows = await qb as object[];
 		return rows.map((row: any) => {
 			const out = {} as Record<string, any>;
@@ -335,7 +334,7 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		});
 	}
 
-	private addFields(qb: QueryBuilder, fields: Set<ColumnField | DerivedField | AggregateField>, groupBy?: Set<ColumnField | DerivedField>): void {
+	private addFields(qb: Knex.QueryBuilder, fields: Set<ColumnField | DerivedField | AggregateField>, groupBy?: Set<ColumnField | DerivedField>): void {
 		if (this.orm instanceof AggregateOrm) {
 			fields.forEach((field) => {
 				if (field instanceof AggregateField) {
@@ -363,23 +362,23 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		}
 	}
 
-	private addAggregateField(qb: QueryBuilder, field: AggregateField): void {
+	private addAggregateField(qb: Knex.QueryBuilder, field: AggregateField): void {
 		const aggregationSql = field["🜁"].getFieldSql(this.database),
 			aggregationAs = wrapIdentifier(this.database, field["🜁"].fieldAs);
 		qb.column(this.database.raw(`(${ aggregationSql }) AS ${ aggregationAs }`));
 	}
 
-	private addDerivedField(qb: QueryBuilder, field: DerivedField): void {
+	private addDerivedField(qb: Knex.QueryBuilder, field: DerivedField): void {
 		const fieldSql = field["🜁"].getFieldSql(this.database),
 			fieldAs = field["🜁"].fieldAs;
 		qb.column(this.database.raw(`(${ fieldSql }) AS ${ fieldAs }`));
 	}
 
-	private addColumnField(qb: QueryBuilder, field: ColumnField): void {
+	private addColumnField(qb: Knex.QueryBuilder, field: ColumnField): void {
 		qb.column(`${ field["🜁"].fieldName } AS ${ field["🜁"].fieldAs }`);
 	}
 
-	private addSortBy(qb: QueryBuilder, sortBy: SortBy[]): void {
+	private addSortBy(qb: Knex.QueryBuilder, sortBy: SortBy[]): void {
 		sortBy.forEach((s) => {
 			if (s.field instanceof AggregateField) {
 				this.addSortAggregateField(qb, s.field, s.direction);
@@ -391,25 +390,25 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		});
 	}
 
-	private addSortColumnField(qb: QueryBuilder, field: ColumnField, direction: SortDirectionLike): void {
+	private addSortColumnField(qb: Knex.QueryBuilder, field: ColumnField, direction: SortDirectionLike): void {
 		this.addSort(qb, field["🜁"].fieldName, direction);
 	}
 
-	private addSortDerivedField(qb: QueryBuilder, field: DerivedField, direction: SortDirectionLike): void {
+	private addSortDerivedField(qb: Knex.QueryBuilder, field: DerivedField, direction: SortDirectionLike): void {
 		const fieldSql = field["🜁"].getFieldSql(this.database);
 		this.addSort(qb, this.database.raw(`(${ fieldSql })`), direction);
 	}
 
-	private addSortAggregateField(qb: QueryBuilder, field: AggregateField, direction: SortDirectionLike): void {
+	private addSortAggregateField(qb: Knex.QueryBuilder, field: AggregateField, direction: SortDirectionLike): void {
 		const aggregationSql = field["🜁"].getFieldSql(this.database);
 		this.addSort(qb, this.database.raw(`(${ aggregationSql })`), direction);
 	}
 
-	private addSort(qb: QueryBuilder, sortTarget: string | Knex.Raw, direction: SortDirectionLike): void {
+	private addSort(qb: Knex.QueryBuilder, sortTarget: string | Knex.Raw, direction: SortDirectionLike): void {
 		qb.orderBy(sortTarget as any, normalizeSortDirection(direction) === SortDirection.ASCENDING ? "ASC" : "DESC");
 	}
 
-	private addPagination(qb: QueryBuilder, pagination: Pagination): void {
+	private addPagination(qb: Knex.QueryBuilder, pagination: Pagination): void {
 		let offset = 0,
 			limit: number | null = null;
 		if (pagination != null) {
@@ -434,7 +433,7 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		}
 	}
 
-	private addJoinExistChecks(qb: QueryBuilder, joinOrms: Orm[]): void {
+	private addJoinExistChecks(qb: Knex.QueryBuilder, joinOrms: Orm[]): void {
 		joinOrms.forEach((joinOrm: Orm) => {
 			const existsCheckValue = getExistsCheckValue(this.database, joinOrm),
 				existsCheckAs = wrapIdentifier(this.database, getExistsCheckAs(joinOrm));
@@ -442,7 +441,7 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		});
 	}
 
-	private addBaseJoin(qb: QueryBuilder, orm: Orm, baseRows?: object[]): void {
+	private addBaseJoin(qb: Knex.QueryBuilder, orm: Orm, baseRows?: object[]): void {
 		const baseJoinedBy = orm["🜀"].base["🜀"].joinedBy;
 		if (baseJoinedBy == null) {
 			return;
@@ -505,7 +504,7 @@ export class FindModelsExecutor extends FindExecutor<FindModelsPlan> {
 		}
 	}
 
-	private addAggregateGroupBy(qb: QueryBuilder, fields: Set<ColumnField | DerivedField | AggregateField>, groupBy: Set<ColumnField | DerivedField>): void {
+	private addAggregateGroupBy(qb: Knex.QueryBuilder, fields: Set<ColumnField | DerivedField | AggregateField>, groupBy: Set<ColumnField | DerivedField>): void {
 		const groupByOrms = groupBy!.map((field) => field["🜁"].orm).filter((fieldOrm) => {
 			return fieldOrm instanceof RelationalOrm;
 		});

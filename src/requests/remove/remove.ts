@@ -1,11 +1,11 @@
-import { Transaction } from "knex";
+import { Knex } from "knex";
 
 import { Orm, OrmRef, RemoveManyRequestBuilder, RemoveOneRequestBuilder, RemoveWithFilterRequestBuilder } from "../../models";
 
 import { RemoveExecutor } from "./executor";
 import { RemoveManyPlanner, RemoveWithFilterPlanner } from "./planner";
 
-export async function removeWithFilter<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: RemoveWithFilterRequestBuilder<O, A>, trx?: Transaction): Promise<number> {
+export async function removeWithFilter<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: RemoveWithFilterRequestBuilder<O, A>, trx?: Knex.Transaction): Promise<number> {
 	const orm = await ormRef["🜅"],
 		planner = new RemoveWithFilterPlanner(orm, builder(orm)),
 		plan = planner.getPlan(),
@@ -13,7 +13,7 @@ export async function removeWithFilter<O extends Orm, A = any>(ormRef: OrmRef<O>
 	return executor.execute();
 }
 
-export async function removeMany<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: RemoveManyRequestBuilder<A>, trx?: Transaction): Promise<number> {
+export async function removeMany<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: RemoveManyRequestBuilder<A>, trx?: Knex.Transaction): Promise<number> {
 	const orm = await ormRef["🜅"],
 		planner = new RemoveManyPlanner(orm, builder()),
 		plan = planner.getPlan(),
@@ -21,7 +21,7 @@ export async function removeMany<O extends Orm, A = any>(ormRef: OrmRef<O>, buil
 	return executor.execute();
 }
 
-export async function removeOne<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: RemoveOneRequestBuilder<A>, trx?: Transaction): Promise<boolean> {
+export async function removeOne<O extends Orm, A = any>(ormRef: OrmRef<O>, builder: RemoveOneRequestBuilder<A>, trx?: Knex.Transaction): Promise<boolean> {
 	return removeMany(ormRef, () => {
 		const { item, auth } = builder();
 		return {
